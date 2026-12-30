@@ -1,7 +1,14 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { postAccount } from '../account/accountApi';
 import { useAccount } from '../account/AccountContext';
-import { AccountPageFrame, Field, Message } from '../account/AccountParts';
+import {
+  AccountPageFrame,
+  Field,
+  Form,
+  Message,
+  PageLinks,
+  SubmitButton,
+} from '../account/AccountParts';
 import { useLinkParams } from '../account/useLinkParams';
 import { useSubmit } from '../account/useSubmit';
 
@@ -25,7 +32,7 @@ export function SetPasswordPage() {
     <AccountPageFrame title="Choose a password">
       {error && <Message isError>{error}</Message>}
       {token ? (
-        <form className="account-form" onSubmit={onSubmit}>
+        <Form onSubmit={onSubmit}>
           {link.has('name') && (
             <Field label="Your name" name="fullName" autoComplete="name" maxLength={100} />
           )}
@@ -38,16 +45,12 @@ export function SetPasswordPage() {
             maxLength={128}
             hint="At least 12 characters. A few random words work well."
           />
-          <button className="button button--primary" disabled={isBusy}>
-            Save and sign in
-          </button>
-        </form>
+          <SubmitButton isBusy={isBusy}>Save and sign in</SubmitButton>
+        </Form>
       ) : (
         <Message isError>This link is incomplete. Open it from the email again.</Message>
       )}
-      <p className="account-page__links">
-        <Link to="/forgot-password">Get a new link</Link>
-      </p>
+      <PageLinks links={{ 'Get a new link': '/forgot-password' }} />
     </AccountPageFrame>
   );
 }

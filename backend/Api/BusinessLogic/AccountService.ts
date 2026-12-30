@@ -12,14 +12,19 @@ import type { SsoIdentity } from '../../Sso/SsoClient.js';
 import { log } from '../../Utils/loggingHelpers.js';
 import { createSecret, hashPassword, hashSecret, verifyPassword } from '../../Utils/secretHelpers.js';
 import type { AccountRepository } from '../DataAccess/AccountRepository.js';
+import type { WaiverRepository } from '../DataAccess/WaiverRepository.js';
 import {
   alreadyRegisteredEmail,
   confirmMicrosoftEmail,
   inviteEmail,
+  passwordLink,
   resetPasswordEmail,
   signUpEmail,
 } from './accountEmails.js';
+import { requireCompleteAccount } from './permissions.js';
+import { detailsOf, hasAllDetails, isMinor, type PersonalDetails } from './personalDetails.js';
 import { ServiceError } from './ServiceError.js';
+import { isValidSignature } from './waiverRules.js';
 
 const { INVITE_LINK_HOURS, PASSWORD_LINK_HOURS, SESSION_DAYS } = ApiConfig.AccountConfig;
 const HOUR_MS = 60 * 60 * 1000;
@@ -30,12 +35,13 @@ export interface Account {
   email: string;
   fullName: string | null;
   role: AccountRole;
+  details: PersonalDetails;
+  /** False until the person has given everything the club must know about them. */
+  hasDetails: boolean;
+  hasSignedWaiver: boolean;
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
 }
-
-/** A row of the list that admins see. */
-export type AccountSummary = Pick<Account, 'id' | 'email' | 'fullName' | 'role'>;
 
 export interface NewSession {
   token: string;
@@ -51,6 +57,7 @@ export class AccountService {
   constructor(
     private readonly database: SqlServerClient,
     private readonly accounts: AccountRepository,
+    private readonly waivers: WaiverRepository,
     private readonly email: Pick<EmailClient, 'send'>,
   ) {}
 
@@ -65,6 +72,12 @@ export class AccountService {
         email: account.email,
         fullName: account.fullName,
         role: account.role,
+        details: detailsOf(account),
+        hasDetails: hasAllDetails(account),
+        hasSignedWaiver: isValidSignature(
+          account,
+          await this.waivers.findLatest(manager, account.id),
+        ),
         hasPassword: account.passwordHash !== null,
         ssoProviders: await this.accounts.listProviders(manager, account.id),
       };
@@ -89,9 +102,26 @@ export class AccountService {
     await this.email.send(message);
   }
 
+  /** Save what the club must know about a person. They give it themselves. */
+  async saveDetails(
+    actor: Account,
+    details: PersonalDetails & { fullName: string; dateOfBirth: string },
+  ): Promise<void> {
+    // An adult has no guardian, so the club does not keep one for them.
+    const changes = isMinor(details.dateOfBirth)
+      ? details
+      : { ...details, guardianName: null, guardianPhone: null };
+    if (isMinor(details.dateOfBirth) && !(details.guardianName && details.guardianPhone)) {
+      throw new ServiceError('guardianRequired');
+    }
+    await this.database.transaction((manager) => this.accounts.update(manager, actor.id, changes));
+    log.info('Details saved', { accountId: actor.id });
+  }
+
   /** Create an account for someone else. Staff and admins only. */
   async invite(actor: Account, person: { email: string; fullName: string }): Promise<void> {
     if (actor.role === 'member') throw new ServiceError('notAllowed');
+    requireCompleteAccount(actor);
     const message = await this.database.transaction(async (manager) => {
       let account = await this.accounts.findByEmail(manager, person.email);
       if (account?.emailVerifiedAt) throw new ServiceError('accountExists');
@@ -245,29 +275,34 @@ export class AccountService {
     });
   }
 
-  /** Everyone who has confirmed their email. Admins only. */
-  async list(actor: Account): Promise<AccountSummary[]> {
-    if (actor.role !== 'admin') throw new ServiceError('notAllowed');
-    const accounts = await this.database.transaction((manager) =>
-      this.accounts.listConfirmed(manager),
-    );
-    return accounts.map(({ id, email, fullName, role }) => ({ id, email, fullName, role }));
-  }
-
-  /** Make a member staff, or staff a member. Admins only, and never on another admin. */
-  async setStaff(actor: Account, accountId: number, isStaff: boolean): Promise<void> {
-    if (actor.role !== 'admin') throw new ServiceError('notAllowed');
-    const role = isStaff ? 'staff' : 'member';
-    await this.database.transaction(async (manager) => {
-      const account = await this.accounts.findById(manager, accountId);
-      if (!account?.emailVerifiedAt) throw new ServiceError('noSuchAccount');
-      if (account.role === 'admin') throw new ServiceError('notAllowed');
-      await this.accounts.update(manager, accountId, { role });
-      log.info('Role changed', { accountId, role, changedBy: actor.id });
+  /**
+   * Make someone an admin, creating their account if they have none. Only for the
+   * command line. Gives the link to choose a password, or null if they can sign in already.
+   */
+  async createAdmin(person: { email: string; fullName: string }): Promise<string | null> {
+    return this.database.transaction(async (manager) => {
+      const role = 'admin';
+      let account = await this.accounts.findByEmail(manager, person.email);
+      if (account?.emailVerifiedAt) {
+        await this.accounts.update(manager, account.id, { role });
+        log.info('Role changed', { accountId: account.id, role });
+        return null;
+      }
+      if (account) {
+        // A stranger may have started this account. Nothing of theirs may lead into an admin's.
+        await this.accounts.removeIdentities(manager, account.id);
+        await this.accounts.removeTokens(manager, account.id);
+        await this.accounts.update(manager, account.id, { fullName: person.fullName, role });
+      } else {
+        account = await this.accounts.create(manager, { ...person, role });
+      }
+      const token = await this.issueToken(manager, account, 'setPassword', PASSWORD_LINK_HOURS);
+      log.info('Admin created', { accountId: account.id });
+      return passwordLink(token, false);
     });
   }
 
-  /** Give someone any role. Only for the command line, which is the one way to name an admin. */
+  /** Give someone any role. Only for the command line. */
   async setRole(email: string, role: AccountRole): Promise<boolean> {
     return this.database.transaction(async (manager) => {
       const account = await this.accounts.findByEmail(manager, email);

@@ -4,6 +4,7 @@ import {
   AccountTable,
   AccountTokenTable,
 } from './AccountTables.js';
+import { WaiverSignatureTable } from './WaiverTables.js';
 
 /**
  * Every table class. TypeORM only knows the tables listed here: one that is left
@@ -14,4 +15,5 @@ export const TABLES: Function[] = [
   AccountIdentityTable,
   AccountSessionTable,
   AccountTokenTable,
+  WaiverSignatureTable,
 ];

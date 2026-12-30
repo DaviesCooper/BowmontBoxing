@@ -1,4 +1,4 @@
-import { type EntityManager, IsNull, LessThanOrEqual, MoreThan, Not } from 'typeorm';
+import { type EntityManager, LessThanOrEqual, MoreThan } from 'typeorm';
 import {
   AccountIdentityTable,
   type AccountRole,
@@ -19,9 +19,8 @@ export class AccountRepository {
     return manager.findOneBy(AccountTable, { id });
   }
 
-  listConfirmed(manager: EntityManager): Promise<AccountTable[]> {
+  list(manager: EntityManager): Promise<AccountTable[]> {
     return manager.find(AccountTable, {
-      where: { emailVerifiedAt: Not(IsNull()) },
       order: { fullName: 'ASC', email: 'ASC' },
     });
   }
@@ -52,6 +51,16 @@ export class AccountRepository {
   ): Promise<AccountTable> {
     return manager.save(AccountTable, {
       ...account,
+      dateOfBirth: null,
+      sex: null,
+      street: null,
+      city: null,
+      province: null,
+      postalCode: null,
+      emergencyName: null,
+      emergencyPhone: null,
+      guardianName: null,
+      guardianPhone: null,
       emailVerifiedAt: null,
       passwordHash: null,
       createdAt: new Date(),
@@ -64,6 +73,11 @@ export class AccountRepository {
     changes: Partial<Omit<AccountTable, 'id'>>,
   ): Promise<void> {
     await manager.update(AccountTable, { id: accountId }, changes);
+  }
+
+  /** Also deletes the account's sessions, links and SSO identities. */
+  async remove(manager: EntityManager, accountId: number): Promise<void> {
+    await manager.delete(AccountTable, { id: accountId });
   }
 
   async listProviders(manager: EntityManager, accountId: number): Promise<SsoProvider[]> {

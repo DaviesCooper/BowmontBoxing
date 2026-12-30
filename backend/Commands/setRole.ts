@@ -5,6 +5,7 @@
  */
 import { AccountService } from '../Api/BusinessLogic/AccountService.js';
 import { AccountRepository } from '../Api/DataAccess/AccountRepository.js';
+import { WaiverRepository } from '../Api/DataAccess/WaiverRepository.js';
 import { SqlServerClient } from '../Database/SqlServerClient.js';
 import { EmailClient } from '../Email/EmailClient.js';
 
@@ -18,7 +19,12 @@ if (!email || (role !== 'member' && role !== 'staff' && role !== 'admin')) {
 
 const database = new SqlServerClient();
 try {
-  const accounts = new AccountService(database, new AccountRepository(), new EmailClient());
+  const accounts = new AccountService(
+    database,
+    new AccountRepository(),
+    new WaiverRepository(),
+    new EmailClient(),
+  );
   if (await accounts.setRole(email.trim().toLowerCase(), role)) {
     console.log(`${email} is now ${NAMES[role]}`);
   } else {

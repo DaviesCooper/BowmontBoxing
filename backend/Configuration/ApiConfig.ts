@@ -45,6 +45,12 @@ export const ApiConfig = {
     REDIRECT_URL_BASE: `${SITE_URL}/api/auth/sso`,
   },
 
+  StorageConfig: {
+    /** From the storage account's access keys, or UseDevelopmentStorage=true for the local container. */
+    CONNECTION_STRING: parseStringArg('STORAGE_CONNECTION_STRING'),
+    CONTAINER: 'bowmont',
+  },
+
   EmailConfig: {
     HOST: parseStringArg('SMTP_HOST', 'smtp.gmail.com'),
     PORT: parseIntArg('SMTP_PORT', 465),

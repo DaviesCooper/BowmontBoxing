@@ -1,3 +1,5 @@
+import type { PersonalDetails } from './personalDetails';
+
 export type SsoProvider = 'google' | 'microsoft';
 
 export type AccountRole = 'member' | 'staff' | 'admin';
@@ -6,16 +8,13 @@ export interface Account {
   email: string;
   fullName: string | null;
   role: AccountRole;
+  details: PersonalDetails;
+  /** False until they have given everything the club must know about them. */
+  hasDetails: boolean;
+  /** False until they have signed the current waiver. */
+  hasSignedWaiver: boolean;
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
-}
-
-/** A row of the list that admins see. */
-export interface AccountSummary {
-  id: number;
-  email: string;
-  fullName: string | null;
-  role: AccountRole;
 }
 
 export interface SessionInfo {
@@ -44,6 +43,12 @@ const MESSAGES: Record<string, string> = {
   noSuchAccount: 'That account no longer exists. Reload the page.',
   accountExists: 'Someone already has an account with that email.',
   notSignedIn: 'You’ve been signed out. Sign in and try again.',
+  detailsRequired: 'Fill in your own details on your account page first.',
+  guardianRequired: 'Anyone under 18 needs a parent or guardian’s name and phone number.',
+  waiverRequired: 'Sign the waiver on your account page first.',
+  waiverChanged: 'The waiver has changed. Reload the page to read the new one.',
+  waiverIncomplete: 'Fill in every blank, and draw your initials and signature in every box.',
+  noWaiverFile: 'There’s no signed waiver to download.',
   notAllowed: 'Your account can’t do that.',
   tooManyRequests: 'Too many tries. Wait a while, then try again.',
   badRequest: 'Check what you entered and try again.',
@@ -60,8 +65,15 @@ export function messageFor(code: string): string {
 }
 
 /** Ask the server for something. Throws an Error with a message fit to show. */
-async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`/api/account/${path}`, init).catch(() => null);
+export async function callApi(
+  path: string,
+  { method = 'GET', body }: { method?: string; body?: object } = {},
+): Promise<Response> {
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: body && { 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  }).catch(() => null);
   if (response?.ok) return response;
   const code = await response
     ?.json()
@@ -71,15 +83,7 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 }
 
 export async function postAccount(path: string, body: object = {}): Promise<void> {
-  await request(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
-export async function fetchAccounts(): Promise<AccountSummary[]> {
-  return (await request('list')).json();
+  await callApi(`account/${path}`, { method: 'POST', body });
 }
 
 export async function fetchSession(): Promise<SessionInfo> {

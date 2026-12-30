@@ -6,6 +6,12 @@ import { ServiceError, type ServiceErrorCode } from '../BusinessLogic/ServiceErr
 const STATUSES: Record<ServiceErrorCode, number> = {
   notSignedIn: 401,
   notAllowed: 403,
+  detailsRequired: 403,
+  guardianRequired: 400,
+  waiverRequired: 403,
+  waiverChanged: 409,
+  waiverIncomplete: 400,
+  noWaiverFile: 404,
   wrongLogin: 401,
   badLink: 400,
   nameRequired: 400,

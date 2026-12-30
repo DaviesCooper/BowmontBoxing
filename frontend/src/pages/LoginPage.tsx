@@ -1,7 +1,15 @@
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { messageFor, postAccount } from '../account/accountApi';
 import { useAccount } from '../account/AccountContext';
-import { AccountPageFrame, Field, Message, SsoButtons } from '../account/AccountParts';
+import {
+  AccountPageFrame,
+  Field,
+  Form,
+  Message,
+  PageLinks,
+  SsoButtons,
+  SubmitButton,
+} from '../account/AccountParts';
 import { useSubmit } from '../account/useSubmit';
 
 export function LoginPage() {
@@ -30,7 +38,7 @@ export function LoginPage() {
           <p className="sso-buttons__divider">or use your email</p>
         </>
       )}
-      <form className="account-form" onSubmit={onSubmit}>
+      <Form onSubmit={onSubmit}>
         <Field label="Email" name="email" type="email" autoComplete="username" />
         <Field
           label="Password"
@@ -39,14 +47,9 @@ export function LoginPage() {
           autoComplete="current-password"
           maxLength={128}
         />
-        <button className="button button--primary" disabled={isBusy}>
-          Sign in
-        </button>
-      </form>
-      <p className="account-page__links">
-        <Link to="/forgot-password">Forgot password</Link>
-        <Link to="/sign-up">Create an account</Link>
-      </p>
+        <SubmitButton isBusy={isBusy}>Sign in</SubmitButton>
+      </Form>
+      <PageLinks links={{ 'Forgot password': '/forgot-password', 'Create an account': '/sign-up' }} />
     </AccountPageFrame>
   );
 }

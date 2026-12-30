@@ -9,13 +9,13 @@ Copy `.env.example` to `.env`, then run everything in Docker at http://localhost
 
     docker compose up --build
 
-For live reload, run only the database in Docker, and the frontend and backend in their own terminals. The site is then at http://localhost:5173.
+For live reload, run only the database and file storage in Docker, and the frontend and backend in their own terminals. The site is then at http://localhost:5173.
 
-    docker compose up -d db-init
+    docker compose up -d db-init storage
     cd backend && npm install && npm run db:migrate && npm run dev
     cd frontend && npm install && npm run dev
 
-No email is sent locally: take the sign-up and password reset links from the backend's log. The backend does not start without `SMTP_USER` and `SMTP_PASSWORD`, but made-up values are fine.
+No email is sent locally: take the sign-up and password reset links from the backend's log. The backend does not start without `SMTP_USER` and `SMTP_PASSWORD`, but made-up values are fine. It also needs `STORAGE_CONNECTION_STRING`, which `.env.example` sets to the local storage container.
 
 ## Accounts
 
@@ -37,15 +37,32 @@ For Microsoft, choose accounts in any organization and personal accounts, and ad
 
 Changing the mailbox's Google password cancels its App Passwords, so make a new one after that.
 
-**Roles.** Everyone starts as a member. An admin chooses who is staff, on the Manage tab. Staff can create accounts for others, and admins can do that too.
+**Personal details.** By law the club must have everyone's address, date of birth and sex. It also needs an emergency contact, and a guardian for anyone under 18. Nobody can use their account before they give all of these. Only admins can see them. An Excel export holds all of it, so keep those files safe and delete them after use.
 
-Admins are only named by command. Have the person sign up on the site, then run this in `backend/` (`staff` or `member` instead of `admin` undoes it):
+**Waiver.** Everyone must also sign the club's waiver before they can use their account, and a guardian signs for anyone under 18. They fill in its blanks and draw their initials and signature. **The waiver is a placeholder.** Before going live, put the real one in `backend/Configuration/waiver.ts` (its text, blanks, clauses to initial and signatures) and change its `version`, which makes everyone sign again. Each signed waiver is saved as a PDF in Azure Blob Storage, so old ones stay as they were signed. Admins can download them from the Manage tab, one by one or as a zip. Deleting a user deletes their signed waivers too.
+
+**Roles.** Everyone starts as a member. Admins see, export and delete users on the Manage tab, and choose who is staff. Staff can create accounts for others, and admins can do that too.
+
+Admins are only named by command. Locally, have the person sign up on the site, then run this in `backend/` (`staff` or `member` instead of `admin` undoes it):
 
     npm run account:role -- you@example.org admin
 
-On Azure SQL, use the query editor in the portal instead:
+In production, this creates the account too. It shows which database it will change, asks first, then prints a link to choose the password:
 
-    UPDATE account SET role = 'admin' WHERE email = 'you@example.org'
+    npm run prod:create-admin -- you@example.org "Your Name"
+
+It reads `.env.production` in the root of the repo, which git ignores. Use the same values as the App Service:
+
+    SITE_URL=https://the-live-site
+    DATABASE_HOST=your-server.database.windows.net
+    DATABASE_NAME=bowmont
+    DATABASE_USER=
+    DATABASE_PASSWORD=
+    STORAGE_CONNECTION_STRING=
+    SMTP_USER=
+    SMTP_PASSWORD=
+
+The Azure SQL server's firewall must allow your computer, and the site must be deployed for the link to work.
 
 ## Logs
 
@@ -65,7 +82,7 @@ It needs, in GitHub:
 
 And on the App Service (Linux container):
 
-- Settings: `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `WEBSITES_PORT=3000`, `TRUSTED_PROXY_HOPS=1`, `SITE_URL` (the site's https address), and the email and SSO settings below
+- Settings: `DATABASE_HOST`, `DATABASE_NAME`, `DATABASE_USER`, `DATABASE_PASSWORD`, `WEBSITES_PORT=3000`, `TRUSTED_PROXY_HOPS=1`, `SITE_URL` (the site's https address), `STORAGE_CONNECTION_STRING` (from **Access keys** on an Azure storage account), and the email and SSO settings below
 - A managed identity that can pull from the registry
 - Health check path: `/api/health`
 

@@ -1,6 +1,12 @@
 export type ServiceErrorCode =
   | 'notSignedIn'
   | 'notAllowed'
+  | 'detailsRequired'
+  | 'guardianRequired'
+  | 'waiverRequired'
+  | 'waiverChanged'
+  | 'waiverIncomplete'
+  | 'noWaiverFile'
   | 'wrongLogin'
   | 'badLink'
   | 'nameRequired'

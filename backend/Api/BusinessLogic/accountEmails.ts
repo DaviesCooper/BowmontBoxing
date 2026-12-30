@@ -13,7 +13,7 @@ function link(page: string, token: string, extra = ''): string {
 }
 
 /** The set-password page asks for a name if the account has none yet. */
-function passwordLink(token: string, needsName: boolean): string {
+export function passwordLink(token: string, needsName: boolean): string {
   return link('set-password', token, needsName ? '&name=1' : '');
 }
 

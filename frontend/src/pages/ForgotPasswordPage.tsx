@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { postAccount } from '../account/accountApi';
-import { AccountPageFrame, Field, Message } from '../account/AccountParts';
+import {
+  AccountPageFrame,
+  Field,
+  Form,
+  Message,
+  PageLinks,
+  SubmitButton,
+} from '../account/AccountParts';
 import { useSubmit } from '../account/useSubmit';
 
 export function ForgotPasswordPage() {
@@ -21,17 +27,13 @@ export function ForgotPasswordPage() {
       ) : (
         <>
           {error && <Message isError>{error}</Message>}
-          <form className="account-form" onSubmit={onSubmit}>
+          <Form onSubmit={onSubmit}>
             <Field label="Email" name="email" type="email" autoComplete="username" />
-            <button className="button button--primary" disabled={isBusy}>
-              Email me a link
-            </button>
-          </form>
+            <SubmitButton isBusy={isBusy}>Email me a link</SubmitButton>
+          </Form>
         </>
       )}
-      <p className="account-page__links">
-        <Link to="/login">Back to sign in</Link>
-      </p>
+      <PageLinks links={{ 'Back to sign in': '/login' }} />
     </AccountPageFrame>
   );
 }

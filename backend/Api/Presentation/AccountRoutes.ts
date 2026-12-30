@@ -1,10 +1,11 @@
-import { type Request, Router } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import type { Account, AccountService } from '../BusinessLogic/AccountService.js';
-import { ServiceError } from '../BusinessLogic/ServiceError.js';
+import type { AccountService } from '../BusinessLogic/AccountService.js';
+import type { WaiverService } from '../BusinessLogic/WaiverService.js';
 import type { SsoClient } from '../../Sso/SsoClient.js';
 import { clearSessionCookie, readSessionToken, setSessionCookie } from './cookies.js';
 import { limitByAddress, limitByEmail } from './requestGuards.js';
+import { requireAccount } from './requireAccount.js';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const fullName = z.string().trim().min(1).max(100);
@@ -18,17 +19,45 @@ const setPasswordBody = z.object({
   password: z.string().min(12).max(128),
   fullName: fullName.optional(),
 });
-const staffBody = z.object({ accountId: z.int(), isStaff: z.boolean() });
+/** Saved as 403-555-0123, or as +442071234567 for a number outside Canada and the US. */
+const phone = z
+  .string()
+  .transform((text) => text.replace(/[\s().-]/g, '').replace(/^\+?1(?=\d{10}$)/, ''))
+  .pipe(z.string().regex(/^(\d{10}|\+[2-9]\d{7,14})$/))
+  .transform((number) => number.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3'));
+
+const detailsBody = z.object({
+  fullName,
+  dateOfBirth: z.iso.date().refine((date) => date >= '1900-01-01' && new Date(date) < new Date()),
+  sex: z.enum(['female', 'male', 'x']),
+  street: z.string().trim().min(1).max(200),
+  city: z.string().trim().min(1).max(100),
+  province: z.enum(['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT']),
+  // With or without the space, in any case. Saved as T2X 1Y4.
+  postalCode: z
+    .string()
+    .transform((text) => text.replace(/[\s-]/g, '').toUpperCase())
+    .pipe(z.string().regex(/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z]\d[ABCEGHJ-NPRSTV-Z]\d$/))
+    .transform((code) => `${code.slice(0, 3)} ${code.slice(3)}`),
+  emergencyName: fullName,
+  emergencyPhone: phone,
+  // Only minors need a guardian, which AccountService checks.
+  guardianName: fullName.nullable().default(null),
+  guardianPhone: phone.nullable().default(null),
+});
+const waiverBody = z.object({
+  version: z.string().max(40),
+  values: z.record(z.string().max(40), z.string()),
+  isAgreed: z.literal(true),
+});
 const confirmEmailBody = z.object({ token });
 
-async function requireAccount(accounts: AccountService, req: Request): Promise<Account> {
-  const account = await accounts.findSignedIn(readSessionToken(req));
-  if (!account) throw new ServiceError('notSignedIn');
-  return account;
-}
-
 /** Mounted at /api/account. */
-export function accountRoutes(accounts: AccountService, sso: SsoClient): Router {
+export function accountRoutes(
+  accounts: AccountService,
+  waivers: WaiverService,
+  sso: SsoClient,
+): Router {
   const router = Router();
 
   // A club night can put many people behind one address, so the per-address limits are loose.
@@ -50,6 +79,9 @@ export function accountRoutes(accounts: AccountService, sso: SsoClient): Router 
         email: account.email,
         fullName: account.fullName,
         role: account.role,
+        details: account.details,
+        hasDetails: account.hasDetails,
+        hasSignedWaiver: account.hasSignedWaiver,
         hasPassword: account.hasPassword,
         ssoProviders: account.ssoProviders,
       },
@@ -90,20 +122,25 @@ export function accountRoutes(accounts: AccountService, sso: SsoClient): Router 
     res.status(204).end();
   });
 
-  router.post('/invites', async (req, res) => {
+  router.post('/details', async (req, res) => {
     const actor = await requireAccount(accounts, req);
-    await accounts.invite(actor, inviteBody.parse(req.body));
+    await accounts.saveDetails(actor, detailsBody.parse(req.body));
     res.status(204).end();
   });
 
-  router.get('/list', async (req, res) => {
-    res.json(await accounts.list(await requireAccount(accounts, req)));
+  router.get('/waiver', async (req, res) => {
+    res.json(await waivers.show(await requireAccount(accounts, req)));
   });
 
-  router.post('/staff', async (req, res) => {
+  router.post('/waiver', async (req, res) => {
     const actor = await requireAccount(accounts, req);
-    const { accountId, isStaff } = staffBody.parse(req.body);
-    await accounts.setStaff(actor, accountId, isStaff);
+    await waivers.sign(actor, waiverBody.parse(req.body));
+    res.status(204).end();
+  });
+
+  router.post('/invites', async (req, res) => {
+    const actor = await requireAccount(accounts, req);
+    await accounts.invite(actor, inviteBody.parse(req.body));
     res.status(204).end();
   });
 

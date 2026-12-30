@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { postAccount } from '../account/accountApi';
-import { AccountPageFrame, Message } from '../account/AccountParts';
+import {
+  AccountPageFrame,
+  Form,
+  Hint,
+  Message,
+  PageLinks,
+  SubmitButton,
+} from '../account/AccountParts';
 import { useLinkParams } from '../account/useLinkParams';
 import { useSubmit } from '../account/useSubmit';
 
@@ -19,19 +25,15 @@ export function ConfirmEmailPage() {
       {error && <Message isError>{error}</Message>}
       {isDone && <Message>Your email is confirmed. You can sign in with Microsoft now.</Message>}
       {!isDone && token && (
-        <form className="account-form" onSubmit={onSubmit}>
-          <p className="account-page__hint">
+        <Form onSubmit={onSubmit}>
+          <Hint>
             Only confirm if you just signed in to Bowmont Boxing Club with Microsoft.
-          </p>
-          <button className="button button--primary" disabled={isBusy}>
-            Confirm my email
-          </button>
-        </form>
+          </Hint>
+          <SubmitButton isBusy={isBusy}>Confirm my email</SubmitButton>
+        </Form>
       )}
       {!token && <Message isError>This link is incomplete. Open it from the email again.</Message>}
-      <p className="account-page__links">
-        <Link to="/login">Go to sign in</Link>
-      </p>
+      <PageLinks links={{ 'Go to sign in': '/login' }} />
     </AccountPageFrame>
   );
 }

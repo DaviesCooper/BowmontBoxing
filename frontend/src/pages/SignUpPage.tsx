@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { postAccount } from '../account/accountApi';
 import { useAccount } from '../account/AccountContext';
-import { AccountPageFrame, Field, Message, SsoButtons } from '../account/AccountParts';
+import {
+  AccountPageFrame,
+  Field,
+  Form,
+  Message,
+  PageLinks,
+  SsoButtons,
+  SubmitButton,
+} from '../account/AccountParts';
 import { useSubmit } from '../account/useSubmit';
 
 export function SignUpPage() {
@@ -31,7 +39,7 @@ export function SignUpPage() {
               <p className="sso-buttons__divider">or use your email</p>
             </>
           )}
-          <form className="account-form" onSubmit={onSubmit}>
+          <Form onSubmit={onSubmit}>
             <Field
               label="Email"
               name="email"
@@ -40,15 +48,11 @@ export function SignUpPage() {
               maxLength={254}
               hint="We’ll email you a link to choose a password."
             />
-            <button className="button button--primary" disabled={isBusy}>
-              Email me a link
-            </button>
-          </form>
+            <SubmitButton isBusy={isBusy}>Email me a link</SubmitButton>
+          </Form>
         </>
       )}
-      <p className="account-page__links">
-        <Link to="/login">I already have an account</Link>
-      </p>
+      <PageLinks links={{ 'I already have an account': '/login' }} />
     </AccountPageFrame>
   );
 }

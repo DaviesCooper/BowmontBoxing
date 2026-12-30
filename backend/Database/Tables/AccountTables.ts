@@ -10,6 +10,7 @@ import {
 
 /** Staff can create accounts for other people. Admins can also choose who is staff. */
 export type AccountRole = 'member' | 'staff' | 'admin';
+export type Sex = 'female' | 'male' | 'x';
 export type SsoProvider = 'google' | 'microsoft';
 export type AccountTokenPurpose = 'setPassword' | 'confirmEmail';
 
@@ -38,6 +39,43 @@ export class AccountTable {
 
   @Column({ type: 'varchar', length: 20 })
   role!: AccountRole;
+
+  // What the club must know about everyone. The details below are null until the
+  // person gives them, which they must do before they can use their account.
+
+  /** As YYYY-MM-DD. */
+  @Column({ type: 'date', nullable: true })
+  dateOfBirth!: string | null;
+
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  sex!: Sex | null;
+
+  @Column({ type: 'nvarchar', length: 200, nullable: true })
+  street!: string | null;
+
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  city!: string | null;
+
+  /** Two letters, such as AB. */
+  @Column({ type: 'char', length: 2, nullable: true })
+  province!: string | null;
+
+  /** As T2X 1Y4. */
+  @Column({ type: 'char', length: 7, nullable: true })
+  postalCode!: string | null;
+
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  emergencyName!: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  emergencyPhone!: string | null;
+
+  /** Only for a person who was a minor when they gave their details. */
+  @Column({ type: 'nvarchar', length: 100, nullable: true })
+  guardianName!: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  guardianPhone!: string | null;
 
   @Column({ type: 'datetimeoffset' })
   createdAt!: Date;

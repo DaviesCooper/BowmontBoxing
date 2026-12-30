@@ -11,6 +11,8 @@ x-app: &app
     DATABASE_NAME: ${DATABASE_NAME}
     DATABASE_TRUST_SERVER_CERTIFICATE: "true"
     SITE_URL: http://localhost:3000
+    # The key is public: it is the same in every copy of the Azurite emulator.
+    STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://storage:10000/devstoreaccount1;
     LOG_FORMAT: ${LOG_FORMAT:-text}
     LOG_LEVEL: ${LOG_LEVEL:-debug}
     EMAIL_SENDER: ${EMAIL_SENDER:-}
@@ -31,6 +33,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      storage:
+        condition: service_started
 
   # Applies any new migrations, then exits.
   migrate:
@@ -56,6 +60,15 @@ services:
       timeout: 5s
       retries: 24
 
+  # Stands in for Azure Blob Storage, which holds the signed waivers.
+  storage:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data", "--skipApiVersionCheck"]
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - storage-data:/data
+
   # Creates the empty database on first run, then exits.
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -67,4 +80,5 @@ services:
         condition: service_healthy
 
 volumes:
+  storage-data:
   db-data:

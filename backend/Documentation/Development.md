@@ -7,7 +7,7 @@ Api/             Api.ts puts the app together from the three layers below
   Presentation/    HTTP: one XxxRoutes.ts for each area
   BusinessLogic/   The club's rules: one XxxService.ts for each area
   DataAccess/      Queries: one XxxRepository.ts for each area
-Commands/        One file for each task run by hand or by a deploy: migrate, setRole, sendTestEmail
+Commands/        One file for each task run by hand or by a deploy: migrate, setRole, createAdmin, sendTestEmail
 Configuration/   The only code that reads the environment: shared and API config
 Database/        The SQL Server client, and one file of table classes per area in Tables/
 Migrations/      Generated schema changes, in versions/
@@ -40,7 +40,7 @@ An area with no rules or data, such as `HealthRoutes.ts`, needs only the Present
 - **The migrate path uses `SharedConfig`, never `ApiConfig`**, so migrating needs only the database variables.
 - **Migrations own the schema.** Nothing else creates or changes a table.
 - **Names are camelCase** in TypeScript and in SQL. Class files and folders are PascalCase.
-- **Log with `log` from `Utils/loggingHelpers.ts`**, not `console`. Never log a password, token, cookie, query string or email address. Say who by `accountId`. The one exception is `EmailClient`, which logs emailed links at `debug`, a level for development only.
+- **Log with `log` from `Utils/loggingHelpers.ts`**, not `console`. Never log a password, token, cookie, query string, email address or personal detail. Say who by `accountId`. The one exception is `EmailClient`, which logs emailed links at `debug`, a level for development only.
 - **Give each `@Column` an explicit `type`.** `tsx` cannot infer it.
 
 ## Add a feature
@@ -63,7 +63,9 @@ An area with no rules or data, such as `HealthRoutes.ts`, needs only the Present
 
 - **Only the owner of an email can get into its account.** A password is only ever chosen through an emailed link, so nobody can set one on an address they don't own.
 - **A Microsoft email is a claim, not proof.** An organization's admin can set it to anyone's address. So Microsoft never opens an existing account by email, and a new one waits for an emailed confirmation. Google's verified emails are trusted.
-- **Everyone starts as a member.** Admins choose who is staff, on the Manage page. An admin is only ever named with `npm run account:role`.
+- **Personal details are required**, and so is a guardian for anyone under 18. `hasDetails` is false until a person has given all of them, and a service that acts for someone refuses with `detailsRequired` until then. Only admins get other people's.
+- **Everyone must sign the waiver** in `Configuration/waiver.ts`, and a guardian signs for a minor. Changing its `version` makes everyone sign again. `waiverSignature` keeps the whole document that each person signed: its exact wording, their answers and their drawings. The same document is a PDF in blob storage, at `waivers/<account id>/<signature id>.pdf`.
+- **Everyone starts as a member.** Admins choose who is staff, on the Manage page. An admin is only ever named by command: `npm run account:role` locally, `npm run prod:create-admin` in production.
 - **Sign-up and password reset never say whether an email has an account.**
 - **The database holds only hashes** of passwords, session cookies and emailed links.
 - **Rate limits are counted in memory**, which is right for one server. Running several needs a shared store.
