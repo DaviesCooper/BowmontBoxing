@@ -8,7 +8,6 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-export type AccountRole = 'member' | 'staff';
 export type SsoProvider = 'google' | 'microsoft';
 export type AccountTokenPurpose = 'setPassword' | 'confirmEmail';
 
@@ -35,8 +34,12 @@ export class AccountTable {
   @Column({ type: 'varchar', length: 255, nullable: true })
   passwordHash!: string | null;
 
-  @Column({ type: 'varchar', length: 20 })
-  role!: AccountRole;
+  /**
+   * Made an admin by hand. People with a club email are admins without this, so ask
+   * AccountService, not this column, whether someone is one.
+   */
+  @Column({ type: 'bit' })
+  isAdmin!: boolean;
 
   @Column({ type: 'datetimeoffset' })
   createdAt!: Date;

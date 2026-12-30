@@ -48,7 +48,7 @@ export function accountRoutes(accounts: AccountService, sso: SsoClient): Router 
       account: account && {
         email: account.email,
         fullName: account.fullName,
-        role: account.role,
+        isAdmin: account.isAdmin,
         hasPassword: account.hasPassword,
         ssoProviders: account.ssoProviders,
       },

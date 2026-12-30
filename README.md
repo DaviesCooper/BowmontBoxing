@@ -19,7 +19,7 @@ No email is sent locally: take the sign-up and password reset links from the bac
 
 ## Accounts
 
-People can sign up with Google, Microsoft or an email and password, and staff can create accounts for others from their account page.
+People can sign up with Google, Microsoft or an email and password, and admins can create accounts for others from their account page.
 
 **Google and Microsoft.** Register an app with each, and set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`. A button shows only when its settings are there. Register these redirect addresses, once for each `SITE_URL` you use (`http://localhost:5173`, `http://localhost:3000` and the live site):
 
@@ -37,13 +37,13 @@ For Microsoft, choose accounts in any organization and personal accounts, and ad
 
 Changing the mailbox's Google password cancels its App Passwords, so make a new one after that.
 
-**The first staff member.** Sign up on the site, then run this in `backend/`:
+**Admins.** Everyone with a `@bowmontboxing.org` email is an admin once they have signed up with it. To make someone else an admin, have them sign up on the site, then run this in `backend/` (`no` undoes it):
 
-    npm run account:role -- you@example.org staff
+    npm run account:admin -- you@example.org yes
 
 On Azure SQL, use the query editor in the portal instead:
 
-    UPDATE account SET role = 'staff' WHERE email = 'you@example.org'
+    UPDATE account SET isAdmin = 1 WHERE email = 'you@example.org'
 
 ## Logs
 

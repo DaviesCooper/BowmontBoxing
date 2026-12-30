@@ -12,7 +12,7 @@
     "start": "node dist/run.js",
     "test": "tsx --env-file-if-exists=../.env --test Tests/*.test.ts",
     "email:test": "tsx --env-file-if-exists=../.env Commands/sendTestEmail.ts",
-    "account:role": "tsx --env-file-if-exists=../.env Commands/setRole.ts",
+    "account:admin": "tsx --env-file-if-exists=../.env Commands/setAdmin.ts",
     "db:migrate": "tsx --env-file-if-exists=../.env Commands/migrate.ts",
     "db:typeorm": "tsx --env-file-if-exists=../.env node_modules/typeorm/cli.js -d Migrations/env.ts"
   },

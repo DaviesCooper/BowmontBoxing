@@ -1,7 +1,6 @@
 import { type EntityManager, LessThanOrEqual, MoreThan } from 'typeorm';
 import {
   AccountIdentityTable,
-  type AccountRole,
   AccountSessionTable,
   AccountTable,
   AccountTokenTable,
@@ -37,7 +36,7 @@ export class AccountRepository {
 
   create(
     manager: EntityManager,
-    account: { email: string; fullName: string | null; role: AccountRole },
+    account: { email: string; fullName: string | null; isAdmin: boolean },
   ): Promise<AccountTable> {
     return manager.save(AccountTable, {
       ...account,

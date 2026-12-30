@@ -37,6 +37,8 @@ export function AccountPage() {
             <dd>{account.fullName ?? 'Not set'}</dd>
             <dt>Email</dt>
             <dd>{account.email}</dd>
+            <dt>Admin</dt>
+            <dd>{account.isAdmin ? 'Yes' : 'No'}</dd>
             <dt>Sign in with</dt>
             <dd>{signInMethods.join(', ')}</dd>
           </dl>
@@ -56,7 +58,7 @@ export function AccountPage() {
               Sign out
             </button>
           </form>
-          {account.role === 'staff' && <InviteForm />}
+          {account.isAdmin && <InviteForm />}
         </>
       )}
     </AccountPageFrame>

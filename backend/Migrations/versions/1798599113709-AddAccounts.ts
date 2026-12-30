@@ -4,7 +4,7 @@ export class AddAccounts1798599113709 implements MigrationInterface {
     name = 'AddAccounts1798599113709'
 
     public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`CREATE TABLE "account" ("id" int NOT NULL IDENTITY(1,1), "email" nvarchar(254) NOT NULL, "emailVerifiedAt" datetimeoffset, "fullName" nvarchar(100), "passwordHash" varchar(255), "role" varchar(20) NOT NULL, "createdAt" datetimeoffset NOT NULL, CONSTRAINT "PK_54115ee388cdb6d86bb4bf5b2ea" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TABLE "account" ("id" int NOT NULL IDENTITY(1,1), "email" nvarchar(254) NOT NULL, "emailVerifiedAt" datetimeoffset, "fullName" nvarchar(100), "passwordHash" varchar(255), "isAdmin" bit NOT NULL, "createdAt" datetimeoffset NOT NULL, CONSTRAINT "PK_54115ee388cdb6d86bb4bf5b2ea" PRIMARY KEY ("id"))`);
         await queryRunner.query(`CREATE UNIQUE INDEX "IDX_4c8f96ccf523e9a3faefd5bdd4" ON "account" ("email") `);
         await queryRunner.query(`CREATE TABLE "accountIdentity" ("provider" varchar(20) NOT NULL, "subject" varchar(255) COLLATE Latin1_General_100_BIN2 NOT NULL, "accountId" int NOT NULL, CONSTRAINT "PK_19281902f93f02ae2cda47673e8" PRIMARY KEY ("provider", "subject"))`);
         await queryRunner.query(`CREATE INDEX "IDX_91f10212d74eb3c323c1c4db75" ON "accountIdentity" ("accountId") `);

@@ -3,7 +3,7 @@ export type SsoProvider = 'google' | 'microsoft';
 export interface Account {
   email: string;
   fullName: string | null;
-  role: 'member' | 'staff';
+  isAdmin: boolean;
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
 }
