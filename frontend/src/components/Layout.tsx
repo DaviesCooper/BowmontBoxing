@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import '../styles/buttons.css';
 import '../styles/sections.css';
 import './Layout.css';
 import { Footer } from './Footer';

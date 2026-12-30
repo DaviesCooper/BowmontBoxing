@@ -1,10 +1,12 @@
 import { NavLink } from 'react-router-dom';
+import { useAccount } from '../account/AccountContext';
 import './Header.css';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   isActive ? 'nav-link is-active' : 'nav-link';
 
 export function Header() {
+  const { status, session } = useAccount();
   const links = [
     { to: '/about', label: 'About' },
     { to: '/coaches', label: 'Coaches' },
@@ -12,6 +14,10 @@ export function Header() {
     { to: '/pricing', label: 'Pricing' },
     { to: '/faq', label: 'FAQ' },
     { to: '/contact', label: 'Contact' },
+    // Hidden until the server answers, so the static version of the site never shows it.
+    ...(status === 'ready'
+      ? [session.account ? { to: '/account', label: 'Account' } : { to: '/login', label: 'Sign in' }]
+      : []),
   ];
 
   return (

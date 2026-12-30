@@ -1,0 +1,64 @@
+# Local development only. Production runs the same image on App Service with Azure SQL.
+x-app: &app
+  build: .
+  image: bowmont-app
+  environment:
+    DATABASE_HOST: db
+    DATABASE_USER: ${DATABASE_USER}
+    DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+    DATABASE_NAME: ${DATABASE_NAME}
+    DATABASE_TRUST_SERVER_CERTIFICATE: "true"
+    SITE_URL: http://localhost:3000
+    LOG_FORMAT: ${LOG_FORMAT:-text}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    EMAIL_MODE: ${EMAIL_MODE:-console}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+    MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Applies any new migrations, then exits.
+  migrate:
+    <<: *app
+    command: ["node", "dist/migrateHandler.js"]
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${DATABASE_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # Creates the empty database on first run, then exits.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      SQLCMDPASSWORD: ${DATABASE_PASSWORD}
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-b", "-S", "db", "-U", "sa", "-Q", "IF DB_ID('${DATABASE_NAME}') IS NULL CREATE DATABASE [${DATABASE_NAME}]"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
