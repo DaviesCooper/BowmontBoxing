@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { canManage } from '../account/accountApi';
 import { useAccount } from '../account/AccountContext';
 import './Header.css';
 
@@ -14,6 +15,7 @@ export function Header() {
     { to: '/pricing', label: 'Pricing' },
     { to: '/faq', label: 'FAQ' },
     { to: '/contact', label: 'Contact' },
+    ...(canManage(session.account) ? [{ to: '/manage', label: 'Manage' }] : []),
     // Hidden until the server answers, so the static version of the site never shows it.
     ...(status === 'ready'
       ? [session.account ? { to: '/account', label: 'Account' } : { to: '/login', label: 'Sign in' }]

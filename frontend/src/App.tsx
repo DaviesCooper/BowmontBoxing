@@ -12,6 +12,7 @@ import { CoachesPage } from './pages/CoachesPage';
 import { ContactPage } from './pages/ContactPage';
 import { FAQPage } from './pages/FAQPage';
 import { HomePage } from './pages/HomePage';
+import { ManagePage } from './pages/ManagePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PricingPage } from './pages/PricingPage';
 
@@ -33,6 +34,7 @@ function App() {
         <Route path="set-password" element={<SetPasswordPage />} />
         <Route path="confirm-email" element={<ConfirmEmailPage />} />
         <Route path="account" element={<AccountPage />} />
+        <Route path="manage" element={<ManagePage />} />
         <Route path="home" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

@@ -132,7 +132,7 @@ test('sign up by email, sign out, and sign in again', async () => {
   assert.deepEqual(await browser.account(), {
     email,
     fullName: 'Pat Member',
-    isAdmin: false,
+    role: 'member',
     hasPassword: true,
     ssoProviders: [],
   });
@@ -293,35 +293,41 @@ test('a page visit at another address goes to the site address, and the API does
   assert.equal((await fetch(`${baseUrl}/api/health`, { redirect: 'manual' })).status, 200);
 });
 
-test('only admins can invite, and an invite sets up a working account', async () => {
-  const { browser, email: adminEmail } = await signUp();
+test('members cannot invite, staff and admins can, and an invite sets up a working account', async () => {
+  const { browser, email: inviterEmail } = await signUp();
   const person = { email: newEmail(), fullName: 'Invited Person' };
   assert.equal((await new Browser().post('/account/invites', person)).status, 401);
   assert.equal((await browser.post('/account/invites', person)).status, 403);
 
-  await database.transaction((manager) =>
-    manager.update(AccountTable, { email: adminEmail }, { isAdmin: true }),
-  );
-  assert.equal((await browser.account()).isAdmin, true);
-  assert.equal((await browser.post('/account/invites', person)).status, 204);
+  for (const role of ['staff', 'admin'] as const) {
+    await database.transaction((manager) =>
+      manager.update(AccountTable, { email: inviterEmail }, { role }),
+    );
+    assert.equal((await browser.account()).role, role);
+    assert.equal((await browser.post('/account/invites', person)).status, 204);
+  }
   const invited = new Browser();
   const setUp = { token: emailedToken(person.email), password: PASSWORD };
   assert.equal((await invited.post('/account/password', setUp)).status, 204);
   const account = await invited.account();
   assert.equal(account.fullName, 'Invited Person');
-  assert.equal(account.isAdmin, false);
+  assert.equal(account.role, 'member');
   assert.equal((await browser.post('/account/invites', person)).error, 'accountExists');
 });
 
-test('a club email makes its owner an admin, once they have proved it is theirs', async () => {
+test('a club email makes its owner staff and never an admin, once they have proved it is theirs', async () => {
   const byEmail = await signUp(`emailed${CLUB_EMAIL_SUFFIX}`);
-  assert.equal((await byEmail.browser.account()).isAdmin, true);
+  assert.equal((await byEmail.browser.account()).role, 'staff');
   const person = { email: newEmail(), fullName: 'Invited Person' };
   assert.equal((await byEmail.browser.post('/account/invites', person)).status, 204);
 
   const byGoogle = new Browser();
   await byGoogle.sso({ email: `google${CLUB_EMAIL_SUFFIX}` });
-  assert.equal((await byGoogle.account()).isAdmin, true);
+  assert.equal((await byGoogle.account()).role, 'staff');
+  await database.transaction((manager) =>
+    manager.update(AccountTable, { email: `google${CLUB_EMAIL_SUFFIX}` }, { role: 'admin' }),
+  );
+  assert.equal((await byGoogle.account()).role, 'admin');
 
   const claimed = { provider: 'microsoft' as const, email: `claimed${CLUB_EMAIL_SUFFIX}` };
   const stranger = new Browser();
@@ -330,7 +336,7 @@ test('a club email makes its owner an admin, once they have proved it is theirs'
   assert.equal((await stranger.post('/account/invites', person)).status, 401);
 });
 
-test('an email that only looks like a club email does not make an admin', async () => {
+test('an email that only looks like a club email does not make its owner staff', async () => {
   for (const email of [
     `x@bowmontboxing.org.${DOMAIN}`,
     `bowmontboxing.org-${randomUUID()}@${DOMAIN}`,
@@ -338,7 +344,7 @@ test('an email that only looks like a club email does not make an admin', async 
   ]) {
     const browser = new Browser();
     await browser.sso({ email });
-    assert.equal((await browser.account()).isAdmin, false, email);
+    assert.equal((await browser.account()).role, 'member', email);
   }
 });
 

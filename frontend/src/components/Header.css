@@ -87,6 +87,17 @@
   text-underline-offset: 4px;
 }
 
+/* Room for the eight links that staff see beside the logo. */
+@media (max-width: 1260px) {
+  .nav-links {
+    column-gap: 0.8rem;
+  }
+
+  .nav-links a.nav-link {
+    letter-spacing: 0.07em;
+  }
+}
+
 @media (max-width: 1080px) {
   .site-header__bar {
     display: flex;

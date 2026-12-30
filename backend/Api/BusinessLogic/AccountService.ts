@@ -2,6 +2,7 @@ import type { EntityManager } from 'typeorm';
 import { ApiConfig } from '../../Configuration/ApiConfig.js';
 import type { SqlServerClient } from '../../Database/SqlServerClient.js';
 import type {
+  AccountRole,
   AccountTable,
   AccountTokenPurpose,
   SsoProvider,
@@ -20,13 +21,18 @@ import {
 } from './accountEmails.js';
 import { ServiceError } from './ServiceError.js';
 
-const { ADMIN_EMAIL_DOMAIN, INVITE_LINK_HOURS, PASSWORD_LINK_HOURS, SESSION_DAYS } =
+const { INVITE_LINK_HOURS, PASSWORD_LINK_HOURS, SESSION_DAYS, STAFF_EMAIL_DOMAIN } =
   ApiConfig.AccountConfig;
 const HOUR_MS = 60 * 60 * 1000;
 
-/** Whether an email makes its owner an admin. Only ask this about an email that is verified. */
-export function isAdminEmail(email: string): boolean {
-  return email.toLowerCase().endsWith(`@${ADMIN_EMAIL_DOMAIN}`);
+/** Whether an email makes its owner staff. Only ask this about an email that is verified. */
+export function isStaffEmail(email: string): boolean {
+  return email.toLowerCase().endsWith(`@${STAFF_EMAIL_DOMAIN}`);
+}
+
+function roleOf(account: AccountTable): AccountRole {
+  const isClubPerson = account.emailVerifiedAt !== null && isStaffEmail(account.email);
+  return account.role === 'member' && isClubPerson ? 'staff' : account.role;
 }
 
 /** The signed-in person, as the rest of the program sees them. */
@@ -34,7 +40,7 @@ export interface Account {
   id: number;
   email: string;
   fullName: string | null;
-  isAdmin: boolean;
+  role: AccountRole;
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
 }
@@ -66,8 +72,7 @@ export class AccountService {
         id: account.id,
         email: account.email,
         fullName: account.fullName,
-        isAdmin:
-          account.isAdmin || (account.emailVerifiedAt !== null && isAdminEmail(account.email)),
+        role: roleOf(account),
         hasPassword: account.passwordHash !== null,
         ssoProviders: await this.accounts.listProviders(manager, account.id),
       };
@@ -82,7 +87,7 @@ export class AccountService {
     const message = await this.database.transaction(async (manager) => {
       const account =
         (await this.accounts.findByEmail(manager, email)) ??
-        (await this.accounts.create(manager, { email, fullName: null, isAdmin: false }));
+        (await this.accounts.create(manager, { email, fullName: null, role: 'member' }));
       const token = await this.issueToken(manager, account, 'setPassword', PASSWORD_LINK_HOURS);
       log.info('Sign-up', { accountId: account.id, isTaken: account.emailVerifiedAt !== null });
       return account.emailVerifiedAt
@@ -92,16 +97,16 @@ export class AccountService {
     await this.email.send(message);
   }
 
-  /** Create an account for someone else. Admins only. */
+  /** Create an account for someone else. Staff and admins only. */
   async invite(actor: Account, person: { email: string; fullName: string }): Promise<void> {
-    if (!actor.isAdmin) throw new ServiceError('notAllowed');
+    if (actor.role === 'member') throw new ServiceError('notAllowed');
     const message = await this.database.transaction(async (manager) => {
       let account = await this.accounts.findByEmail(manager, person.email);
       if (account?.emailVerifiedAt) throw new ServiceError('accountExists');
       if (account) {
         await this.accounts.update(manager, account.id, { fullName: person.fullName });
       } else {
-        account = await this.accounts.create(manager, { ...person, isAdmin: false });
+        account = await this.accounts.create(manager, { ...person, role: 'member' });
       }
       const token = await this.issueToken(manager, account, 'setPassword', INVITE_LINK_HOURS);
       log.info('Invite', { accountId: account.id, invitedBy: actor.id });
@@ -212,7 +217,7 @@ export class AccountService {
       if (!identity.isEmailVerified) {
         // The provider's word is not enough to open an account that already exists.
         if (account) throw new ServiceError('ssoEmailInUse');
-        account = await this.accounts.create(manager, { email, fullName, isAdmin: false });
+        account = await this.accounts.create(manager, { email, fullName, role: 'member' });
         await this.addIdentity(manager, account, identity);
         log.info('Account created, waiting for its email to be confirmed', {
           accountId: account.id,
@@ -221,7 +226,7 @@ export class AccountService {
         return this.confirmationFor(manager, account);
       }
 
-      account ??= await this.accounts.create(manager, { email, fullName, isAdmin: false });
+      account ??= await this.accounts.create(manager, { email, fullName, role: 'member' });
       await this.claimEmail(manager, account);
       if (!account.fullName) await this.accounts.update(manager, account.id, { fullName });
       await this.addIdentity(manager, account, identity);
@@ -248,13 +253,13 @@ export class AccountService {
     });
   }
 
-  /** Make someone an admin, or stop them being one. Only for the command line. */
-  async setAdmin(email: string, isAdmin: boolean): Promise<boolean> {
+  /** Give someone another role. Only for the command line. */
+  async setRole(email: string, role: AccountRole): Promise<boolean> {
     return this.database.transaction(async (manager) => {
       const account = await this.accounts.findByEmail(manager, email);
       if (!account?.emailVerifiedAt) return false;
-      await this.accounts.update(manager, account.id, { isAdmin });
-      log.info('Admin changed', { accountId: account.id, isAdmin });
+      await this.accounts.update(manager, account.id, { role });
+      log.info('Role changed', { accountId: account.id, role });
       return true;
     });
   }

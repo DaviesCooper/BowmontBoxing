@@ -36,8 +36,8 @@ export const ApiConfig = {
     PASSWORD_LINK_HOURS: 24,
     INVITE_LINK_HOURS: 7 * 24,
 
-    /** Everyone with an email here is an admin. */
-    ADMIN_EMAIL_DOMAIN: 'bowmontboxing.org',
+    /** Everyone with an email here is staff. Admins are named one by one. */
+    STAFF_EMAIL_DOMAIN: 'bowmontboxing.org',
   },
 
   SsoConfig: {

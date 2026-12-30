@@ -3,7 +3,7 @@ export type SsoProvider = 'google' | 'microsoft';
 export interface Account {
   email: string;
   fullName: string | null;
-  isAdmin: boolean;
+  role: 'member' | 'staff' | 'admin';
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
 }
@@ -12,6 +12,13 @@ export interface SessionInfo {
   account: Account | null;
   /** The SSO buttons to show. */
   ssoProviders: SsoProvider[];
+}
+
+export const ROLE_NAMES = { member: 'Member', staff: 'Staff', admin: 'Admin' };
+
+/** Whether someone sees the Manage tab. The server decides what they can really do. */
+export function canManage(account: Account | null): boolean {
+  return account !== null && account.role !== 'member';
 }
 
 export const PROVIDER_NAMES: Record<SsoProvider, string> = {
