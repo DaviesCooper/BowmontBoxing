@@ -13,7 +13,7 @@ if (!to) {
 }
 
 try {
-  await new EmailClient().send({
+  await new EmailClient().deliver({
     to,
     subject: 'Test email from Bowmont Boxing Club',
     text: 'If you can read this, the site can send email.',

@@ -15,7 +15,7 @@ For live reload, run only the database in Docker, and the frontend and backend i
     cd backend && npm install && npm run db:migrate && npm run dev
     cd frontend && npm install && npm run dev
 
-The backend does not start without `SMTP_USER` and `SMTP_PASSWORD`. It sends real emails, also locally, so signing up with an email needs working values (see Email below).
+No email is sent locally: take the sign-up and password reset links from the backend's log. The backend does not start without `SMTP_USER` and `SMTP_PASSWORD`, but made-up values are fine.
 
 ## Accounts
 
@@ -49,7 +49,7 @@ On Azure SQL, use the query editor in the portal instead:
 
 Locally, `docker compose logs -f app`. On App Service, turn on container logging, then use **Log stream**.
 
-Each request writes one line with a `requestId`, which is on every other line about that request and in its `X-Request-Id` response header. `LOG_LEVEL=debug` shows more.
+Each request writes one line with a `requestId`, which is on every other line about that request and in its `X-Request-Id` response header. `LOG_LEVEL` is `debug` locally and `info` in production. `debug` also shows sign-up, invite and password reset links, so never use it in production: anyone who can read the log could use them.
 
 ## Deploy
 

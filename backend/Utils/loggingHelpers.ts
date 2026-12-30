@@ -61,7 +61,8 @@ function write(level: Level, message: string, fields: Fields = {}): void {
 
 /**
  * The program's log. Never put a password, a token, a cookie, a query string or an
- * email address in it. Say who by `accountId`.
+ * email address in it. Say who by `accountId`. The one exception is the emailed
+ * links, at debug level, which is for development only.
  */
 export const log = {
   debug: (message: string, fields?: Fields) => write('debug', message, fields),

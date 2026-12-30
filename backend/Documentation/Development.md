@@ -40,7 +40,7 @@ An area with no rules or data, such as `HealthRoutes.ts`, needs only the Present
 - **The migrate path uses `SharedConfig`, never `ApiConfig`**, so migrating needs only the database variables.
 - **Migrations own the schema.** Nothing else creates or changes a table.
 - **Names are camelCase** in TypeScript and in SQL. Class files and folders are PascalCase.
-- **Log with `log` from `Utils/loggingHelpers.ts`**, not `console`. Never log a password, token, cookie, query string or email address. Say who by `accountId`.
+- **Log with `log` from `Utils/loggingHelpers.ts`**, not `console`. Never log a password, token, cookie, query string or email address. Say who by `accountId`. The one exception is `EmailClient`, which logs emailed links at `debug`, a level for development only.
 - **Give each `@Column` an explicit `type`.** `tsx` cannot infer it.
 
 ## Add a feature
