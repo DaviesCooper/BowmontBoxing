@@ -22,5 +22,5 @@ COPY --from=backend /build/backend/dist ./dist
 COPY --from=frontend /build/frontend/dist ./public
 USER node
 EXPOSE 3000
-# To apply migrations instead: node dist/migrateHandler.js
+# To apply migrations instead: node dist/Commands/migrate.js
 CMD ["node", "dist/run.js"]

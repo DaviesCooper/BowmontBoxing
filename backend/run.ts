@@ -17,7 +17,6 @@ const server = createApi(database).listen(PORT, (error) => {
     servesSite: existsSync(SITE_DIRECTORY),
     google: google !== null,
     microsoft: microsoft !== null,
-    email: ApiConfig.EmailConfig.DELIVERY ? 'azure' : 'console',
   });
 });
 

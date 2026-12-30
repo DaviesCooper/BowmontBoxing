@@ -15,7 +15,7 @@ For live reload, run only the database in Docker, and the frontend and backend i
     cd backend && npm install && npm run db:migrate && npm run dev
     cd frontend && npm install && npm run dev
 
-Emails, such as sign-up links, are written to the backend's log instead of being sent.
+The backend does not start without `SMTP_USER` and `SMTP_PASSWORD`. It sends real emails, also locally, so signing up with an email needs working values (see Email below).
 
 ## Accounts
 
@@ -28,7 +28,14 @@ People can sign up with Google, Microsoft or an email and password, and staff ca
 
 For Microsoft, choose accounts in any organization and personal accounts, and add the optional `email` claim to the ID token. Its client secret expires, so note the date.
 
-**Email.** Create an Azure Communication Services resource with an email domain, and set `EMAIL_CONNECTION_STRING` and `EMAIL_SENDER`. `EMAIL_MODE` must be `azure`, which is the default, or left out.
+**Email.** Emails go through any SMTP server. For the club's Google Workspace:
+
+1. Choose the mailbox that sends, and turn on 2-Step Verification for it.
+2. Create an App Password for it at <https://myaccount.google.com/apppasswords>.
+3. Set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` (the mailbox) and `SMTP_PASSWORD` (the App Password, without spaces).
+4. In `backend/`, run `npm run email:test -- you@example.org`.
+
+Changing the mailbox's Google password cancels its App Passwords, so make a new one after that.
 
 **The first staff member.** Sign up on the site, then run this in `backend/`:
 

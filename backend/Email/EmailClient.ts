@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { EmailClient as AzureEmailClient } from '@azure/communication-email';
+import { createTransport, type Transporter } from 'nodemailer';
 import { ApiConfig } from '../Configuration/ApiConfig.js';
 import { log } from '../Utils/loggingHelpers.js';
 
@@ -9,28 +8,38 @@ export interface Email {
   text: string;
 }
 
-/** Sends email through Azure Communication Services, or writes it to the log in development. */
-export class EmailClient {
-  private readonly azure: AzureEmailClient | undefined;
+const TIMEOUT_MS = 15_000;
 
-  constructor(private readonly delivery = ApiConfig.EmailConfig.DELIVERY) {
-    if (delivery) this.azure = new AzureEmailClient(delivery.connectionString);
+/** Sends email through an SMTP server. */
+export class EmailClient {
+  private readonly smtp: Transporter;
+
+  constructor(private readonly config = ApiConfig.EmailConfig) {
+    // Port 465 is encrypted from the start. Any other must switch to encryption
+    // before the password is sent, or the email fails.
+    const isEncryptedFromStart = config.PORT === 465;
+    this.smtp = createTransport({
+      host: config.HOST,
+      port: config.PORT,
+      secure: isEncryptedFromStart,
+      requireTLS: !isEncryptedFromStart,
+      auth: { user: config.USER, pass: config.PASSWORD },
+      connectionTimeout: TIMEOUT_MS,
+      greetingTimeout: TIMEOUT_MS,
+      socketTimeout: TIMEOUT_MS,
+    });
   }
 
-  /** Resolves once Azure accepts the email, not once it arrives. */
+  /** Resolves once the server accepts the email, not once it arrives. */
   async send(email: Email): Promise<void> {
-    if (!this.azure || !this.delivery) {
-      console.log(`--- Email to ${email.to}: ${email.subject}\n${email.text}\n---`);
-      return;
-    }
-    // Our own id, to find the email in Azure, which knows whether it was delivered.
-    const operationId = randomUUID();
-    const message = {
-      senderAddress: this.delivery.sender,
-      recipients: { to: [{ address: email.to }] },
-      content: { subject: email.subject, plainText: email.text },
-    };
-    await this.azure.beginSend(message, { operationId });
-    log.info('Email accepted by Azure', { subject: email.subject, operationId });
+    const start = Date.now();
+    await this.smtp.sendMail({
+      from: { name: 'Bowmont Boxing Club', address: this.config.SENDER },
+      // As an object, so that the address is never read as a list of several.
+      to: { name: '', address: email.to },
+      subject: email.subject,
+      text: email.text,
+    });
+    log.info('Email accepted', { subject: email.subject, ms: Date.now() - start });
   }
 }

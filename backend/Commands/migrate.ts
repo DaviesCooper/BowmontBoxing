@@ -1,6 +1,6 @@
-/** Entry point: bring the database schema up to date, then exit. Safe to run again. */
-import { SqlServerClient } from './Database/SqlServerClient.js';
-import { log } from './Utils/loggingHelpers.js';
+/** Command: bring the database schema up to date, then exit. Safe to run again. */
+import { SqlServerClient } from '../Database/SqlServerClient.js';
+import { log } from '../Utils/loggingHelpers.js';
 
 const database = new SqlServerClient();
 try {

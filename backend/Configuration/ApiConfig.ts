@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { SsoProvider } from '../Database/Tables/AccountTables.js';
-import { parseChoiceArg, parseIntArg, parseStringArg } from '../Utils/envHelpers.js';
+import { parseIntArg, parseStringArg } from '../Utils/envHelpers.js';
 import { SharedConfig } from './SharedConfig.js';
 
 /** The public address of the site, with no path: https://example.org */
@@ -11,15 +11,6 @@ function parseSsoClient(prefix: string) {
   const clientId = parseStringArg(`${prefix}_CLIENT_ID`, '');
   if (!clientId) return null;
   return { clientId, clientSecret: parseStringArg(`${prefix}_CLIENT_SECRET`) };
-}
-
-/** Where email goes: Azure, or the server's log for local development. */
-function parseEmailDelivery() {
-  if (parseChoiceArg('EMAIL_MODE', ['azure', 'console'], 'azure') === 'console') return null;
-  return {
-    connectionString: parseStringArg('EMAIL_CONNECTION_STRING'),
-    sender: parseStringArg('EMAIL_SENDER'),
-  };
 }
 
 /**
@@ -55,7 +46,12 @@ export const ApiConfig = {
   },
 
   EmailConfig: {
-    /** Null writes each email to the log instead of sending it. */
-    DELIVERY: parseEmailDelivery(),
+    HOST: parseStringArg('SMTP_HOST', 'smtp.gmail.com'),
+    PORT: parseIntArg('SMTP_PORT', 465),
+    USER: parseStringArg('SMTP_USER'),
+    PASSWORD: parseStringArg('SMTP_PASSWORD'),
+
+    /** The From address. With Google it must be the mailbox itself or one of its aliases. */
+    SENDER: parseStringArg('EMAIL_SENDER', parseStringArg('SMTP_USER')),
   },
 } as const;

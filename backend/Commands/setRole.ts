@@ -1,16 +1,16 @@
 /**
- * Entry point: make someone staff, or a member again. They must have an account already.
+ * Command: make someone staff, or a member again. They must have an account already.
  *
  *     npm run account:role -- someone@example.org staff
  */
-import { AccountService } from './Api/BusinessLogic/AccountService.js';
-import { AccountRepository } from './Api/DataAccess/AccountRepository.js';
-import { SqlServerClient } from './Database/SqlServerClient.js';
-import { EmailClient } from './Email/EmailClient.js';
+import { AccountService } from '../Api/BusinessLogic/AccountService.js';
+import { AccountRepository } from '../Api/DataAccess/AccountRepository.js';
+import { SqlServerClient } from '../Database/SqlServerClient.js';
+import { EmailClient } from '../Email/EmailClient.js';
 
 const [email, role] = process.argv.slice(2);
 if (!email || (role !== 'staff' && role !== 'member')) {
-  console.error('Usage: setRoleHandler <email> <staff|member>');
+  console.error('Usage: setRole <email> <staff|member>');
   process.exit(1);
 }
 

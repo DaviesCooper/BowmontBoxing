@@ -4,7 +4,7 @@ import { parseBooleanArg, parseChoiceArg, parseIntArg, parseStringArg } from '..
  * The configuration that every entry point needs. Read once, at import, so a
  * missing variable stops the program before it does anything.
  *
- * Code on the migrate path (migrateHandler, Migrations/env and what they import)
+ * Code on the migrate path (Commands/migrate, Migrations/env and what they import)
  * uses this module and never ApiConfig, so migrating needs only these variables.
  */
 export const SharedConfig = {

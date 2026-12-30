@@ -7,16 +7,15 @@ Api/             Api.ts puts the app together from the three layers below
   Presentation/    HTTP: one XxxRoutes.ts for each area
   BusinessLogic/   The club's rules: one XxxService.ts for each area
   DataAccess/      Queries: one XxxRepository.ts for each area
+Commands/        One file for each task run by hand or by a deploy: migrate, setRole, sendTestEmail
 Configuration/   The only code that reads the environment: shared and API config
 Database/        The SQL Server client, and one file of table classes per area in Tables/
 Migrations/      Generated schema changes, in versions/
-Email/           The Azure Communication Services client
+Email/           The SMTP client
 Sso/             The Google and Microsoft sign-in client
 Tests/           Tests that run against the local database
 Utils/           Small helpers
 run.ts             Entry point: the web server
-migrateHandler.ts  Entry point: apply migrations, then exit
-setRoleHandler.ts  Entry point: make someone staff
 ```
 
 An external system, such as a payment provider, gets its own top-level folder: `Stripe/StripeClient.ts`, with its record types in `Stripe/Models/`. Its settings go in `Configuration/ApiConfig.ts`.
