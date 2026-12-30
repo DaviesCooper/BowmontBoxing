@@ -40,7 +40,12 @@ export function AccountPage() {
             <dt>Sign in with</dt>
             <dd>{signInMethods.join(', ')}</dd>
           </dl>
-          {canConnect.length > 0 && <SsoButtons providers={canConnect} isConnecting />}
+          {canConnect.length > 0 && (
+            <>
+              <p className="account-page__hint">Add another way to sign in to this account:</p>
+              <SsoButtons providers={canConnect} isConnecting />
+            </>
+          )}
           <p className="account-page__links">
             <Link to="/forgot-password">
               {account.hasPassword ? 'Change your password' : 'Add a password'}

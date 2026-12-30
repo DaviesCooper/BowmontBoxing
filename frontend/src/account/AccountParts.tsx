@@ -46,7 +46,10 @@ export function Field({ label, hint, ...input }: FieldProps) {
   );
 }
 
-/** Links, not fetches: the browser itself goes to the provider and comes back. */
+/**
+ * Links, not fetches: the browser itself goes to the provider and comes back.
+ * "Sign in with" is the one wording that both Google's and Microsoft's rules allow.
+ */
 export function SsoButtons({
   providers,
   isConnecting = false,
@@ -59,10 +62,13 @@ export function SsoButtons({
       {providers.map((provider) => (
         <a
           key={provider}
-          className="button button--secondary"
+          className={`sso-button sso-button--${provider}`}
           href={`/api/auth/sso/${provider}/start${isConnecting ? '?connect=1' : ''}`}
         >
-          {isConnecting ? 'Connect' : 'Continue with'} {PROVIDER_NAMES[provider]}
+          <span className="sso-button__content">
+            <span className="sso-button__logo" aria-hidden="true" />
+            Sign in with {PROVIDER_NAMES[provider]}
+          </span>
         </a>
       ))}
     </div>

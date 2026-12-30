@@ -81,6 +81,74 @@
   gap: 0.75rem;
 }
 
+/*
+ * Colours, type, logos and spacing are Google's and Microsoft's, not ours to restyle:
+ * https://developers.google.com/identity/branding-guidelines
+ * https://learn.microsoft.com/entra/identity-platform/howto-add-branding-in-apps
+ */
+.sso-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 41px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: #fff;
+  text-decoration: none;
+}
+
+.sso-button:hover {
+  box-shadow: 0 1px 4px rgba(13, 6, 6, 0.3);
+}
+
+.sso-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* One width for both, so that the logos line up. */
+.sso-button__content {
+  display: flex;
+  align-items: center;
+  width: 208px;
+  white-space: nowrap;
+}
+
+.sso-button__logo {
+  flex: none;
+  background: center / contain no-repeat;
+}
+
+.sso-button--google,
+.sso-button--google:hover {
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  font: 500 14px/20px 'Google Sans', Roboto, Arial, sans-serif;
+}
+
+/* Google's own 40px icon button, showing only the 20px logo in its middle. */
+.sso-button--google .sso-button__logo {
+  width: 20px;
+  height: 20px;
+  margin-right: 10px;
+  background-image: url('/icons/google-sign-in.png');
+  background-size: 40px;
+}
+
+.sso-button--microsoft,
+.sso-button--microsoft:hover {
+  border: 1px solid #8c8c8c;
+  color: #5e5e5e;
+  font: 600 15px/20px 'Segoe UI', system-ui, sans-serif;
+}
+
+.sso-button--microsoft .sso-button__logo {
+  width: 21px;
+  height: 21px;
+  margin-right: 12px;
+  background-image: url('/icons/microsoft-logo.svg');
+}
+
 .sso-buttons__divider {
   margin: 1.25rem 0;
   text-align: center;
