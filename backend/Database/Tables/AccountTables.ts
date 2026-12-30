@@ -8,7 +8,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-/** Lowest first. Staff can create accounts for other people, and admins can do all that staff can. */
+/** Staff can create accounts for other people. Admins can also choose who is staff. */
 export type AccountRole = 'member' | 'staff' | 'admin';
 export type SsoProvider = 'google' | 'microsoft';
 export type AccountTokenPurpose = 'setPassword' | 'confirmEmail';
@@ -36,10 +36,6 @@ export class AccountTable {
   @Column({ type: 'varchar', length: 255, nullable: true })
   passwordHash!: string | null;
 
-  /**
-   * The role given by hand. People with a club email are staff without this, so ask
-   * AccountService, not this column, what someone's role is.
-   */
   @Column({ type: 'varchar', length: 20 })
   role!: AccountRole;
 

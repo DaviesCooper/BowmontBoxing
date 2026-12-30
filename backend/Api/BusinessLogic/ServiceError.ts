@@ -5,6 +5,7 @@ export type ServiceErrorCode =
   | 'badLink'
   | 'nameRequired'
   | 'accountExists'
+  | 'noSuchAccount'
   | 'ssoNoEmail'
   | 'ssoEmailInUse'
   | 'ssoInUse'

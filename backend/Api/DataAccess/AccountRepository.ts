@@ -1,4 +1,4 @@
-import { type EntityManager, LessThanOrEqual, MoreThan } from 'typeorm';
+import { type EntityManager, IsNull, LessThanOrEqual, MoreThan, Not } from 'typeorm';
 import {
   AccountIdentityTable,
   type AccountRole,
@@ -13,6 +13,17 @@ import {
 export class AccountRepository {
   findByEmail(manager: EntityManager, email: string): Promise<AccountTable | null> {
     return manager.findOneBy(AccountTable, { email });
+  }
+
+  findById(manager: EntityManager, id: number): Promise<AccountTable | null> {
+    return manager.findOneBy(AccountTable, { id });
+  }
+
+  listConfirmed(manager: EntityManager): Promise<AccountTable[]> {
+    return manager.find(AccountTable, {
+      where: { emailVerifiedAt: Not(IsNull()) },
+      order: { fullName: 'ASC', email: 'ASC' },
+    });
   }
 
   async findByIdentity(

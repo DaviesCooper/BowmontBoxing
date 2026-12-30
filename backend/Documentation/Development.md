@@ -63,7 +63,7 @@ An area with no rules or data, such as `HealthRoutes.ts`, needs only the Present
 
 - **Only the owner of an email can get into its account.** A password is only ever chosen through an emailed link, so nobody can set one on an address they don't own.
 - **A Microsoft email is a claim, not proof.** An organization's admin can set it to anyone's address. So Microsoft never opens an existing account by email, and a new one waits for an emailed confirmation. Google's verified emails are trusted.
-- **Everyone with a verified `@bowmontboxing.org` email is staff.** The domain is `STAFF_EMAIL_DOMAIN` in `ApiConfig`. Admins rank above staff and are only ever named one by one, with `npm run account:role`.
+- **Everyone starts as a member.** Admins choose who is staff, on the Manage page. An admin is only ever named with `npm run account:role`.
 - **Sign-up and password reset never say whether an email has an account.**
 - **The database holds only hashes** of passwords, session cookies and emailed links.
 - **Rate limits are counted in memory**, which is right for one server. Running several needs a shared store.

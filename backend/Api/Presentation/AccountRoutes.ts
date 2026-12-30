@@ -18,6 +18,7 @@ const setPasswordBody = z.object({
   password: z.string().min(12).max(128),
   fullName: fullName.optional(),
 });
+const staffBody = z.object({ accountId: z.int(), isStaff: z.boolean() });
 const confirmEmailBody = z.object({ token });
 
 async function requireAccount(accounts: AccountService, req: Request): Promise<Account> {
@@ -92,6 +93,17 @@ export function accountRoutes(accounts: AccountService, sso: SsoClient): Router 
   router.post('/invites', async (req, res) => {
     const actor = await requireAccount(accounts, req);
     await accounts.invite(actor, inviteBody.parse(req.body));
+    res.status(204).end();
+  });
+
+  router.get('/list', async (req, res) => {
+    res.json(await accounts.list(await requireAccount(accounts, req)));
+  });
+
+  router.post('/staff', async (req, res) => {
+    const actor = await requireAccount(accounts, req);
+    const { accountId, isStaff } = staffBody.parse(req.body);
+    await accounts.setStaff(actor, accountId, isStaff);
     res.status(204).end();
   });
 

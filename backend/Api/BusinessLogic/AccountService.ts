@@ -21,19 +21,8 @@ import {
 } from './accountEmails.js';
 import { ServiceError } from './ServiceError.js';
 
-const { INVITE_LINK_HOURS, PASSWORD_LINK_HOURS, SESSION_DAYS, STAFF_EMAIL_DOMAIN } =
-  ApiConfig.AccountConfig;
+const { INVITE_LINK_HOURS, PASSWORD_LINK_HOURS, SESSION_DAYS } = ApiConfig.AccountConfig;
 const HOUR_MS = 60 * 60 * 1000;
-
-/** Whether an email makes its owner staff. Only ask this about an email that is verified. */
-export function isStaffEmail(email: string): boolean {
-  return email.toLowerCase().endsWith(`@${STAFF_EMAIL_DOMAIN}`);
-}
-
-function roleOf(account: AccountTable): AccountRole {
-  const isClubPerson = account.emailVerifiedAt !== null && isStaffEmail(account.email);
-  return account.role === 'member' && isClubPerson ? 'staff' : account.role;
-}
 
 /** The signed-in person, as the rest of the program sees them. */
 export interface Account {
@@ -44,6 +33,9 @@ export interface Account {
   hasPassword: boolean;
   ssoProviders: SsoProvider[];
 }
+
+/** A row of the list that admins see. */
+export type AccountSummary = Pick<Account, 'id' | 'email' | 'fullName' | 'role'>;
 
 export interface NewSession {
   token: string;
@@ -72,7 +64,7 @@ export class AccountService {
         id: account.id,
         email: account.email,
         fullName: account.fullName,
-        role: roleOf(account),
+        role: account.role,
         hasPassword: account.passwordHash !== null,
         ssoProviders: await this.accounts.listProviders(manager, account.id),
       };
@@ -253,7 +245,29 @@ export class AccountService {
     });
   }
 
-  /** Give someone another role. Only for the command line. */
+  /** Everyone who has confirmed their email. Admins only. */
+  async list(actor: Account): Promise<AccountSummary[]> {
+    if (actor.role !== 'admin') throw new ServiceError('notAllowed');
+    const accounts = await this.database.transaction((manager) =>
+      this.accounts.listConfirmed(manager),
+    );
+    return accounts.map(({ id, email, fullName, role }) => ({ id, email, fullName, role }));
+  }
+
+  /** Make a member staff, or staff a member. Admins only, and never on another admin. */
+  async setStaff(actor: Account, accountId: number, isStaff: boolean): Promise<void> {
+    if (actor.role !== 'admin') throw new ServiceError('notAllowed');
+    const role = isStaff ? 'staff' : 'member';
+    await this.database.transaction(async (manager) => {
+      const account = await this.accounts.findById(manager, accountId);
+      if (!account?.emailVerifiedAt) throw new ServiceError('noSuchAccount');
+      if (account.role === 'admin') throw new ServiceError('notAllowed');
+      await this.accounts.update(manager, accountId, { role });
+      log.info('Role changed', { accountId, role, changedBy: actor.id });
+    });
+  }
+
+  /** Give someone any role. Only for the command line, which is the one way to name an admin. */
   async setRole(email: string, role: AccountRole): Promise<boolean> {
     return this.database.transaction(async (manager) => {
       const account = await this.accounts.findByEmail(manager, email);

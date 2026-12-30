@@ -37,9 +37,9 @@ For Microsoft, choose accounts in any organization and personal accounts, and ad
 
 Changing the mailbox's Google password cancels its App Passwords, so make a new one after that.
 
-**Roles.** Everyone is a member, staff or an admin. Staff can create accounts for others, and admins rank above them.
+**Roles.** Everyone starts as a member. An admin chooses who is staff, on the Manage tab. Staff can create accounts for others, and admins can do that too.
 
-Everyone with a verified `@bowmontboxing.org` email is staff. Nobody is an admin until you name them: have them sign up on the site, then run this in `backend/` (`staff` or `member` instead of `admin` undoes it):
+Admins are only named by command. Have the person sign up on the site, then run this in `backend/` (`staff` or `member` instead of `admin` undoes it):
 
     npm run account:role -- you@example.org admin
 

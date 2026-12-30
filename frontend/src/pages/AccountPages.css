@@ -170,3 +170,54 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.staff-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(201, 162, 39, 0.3);
+}
+
+.staff-list__person {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-list__person span {
+  color: var(--muted);
+}
+
+.staff-list__button {
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(13, 6, 6, 0.45);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.staff-list__button:hover {
+  border-color: var(--gold);
+}
+
+.staff-list__button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.staff-list__button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

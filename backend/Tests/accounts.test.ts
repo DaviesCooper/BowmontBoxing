@@ -10,7 +10,7 @@ import { Like } from 'typeorm';
 import { createApi } from '../Api/Api.js';
 import { ApiConfig } from '../Configuration/ApiConfig.js';
 import { SqlServerClient } from '../Database/SqlServerClient.js';
-import { AccountTable, type SsoProvider } from '../Database/Tables/AccountTables.js';
+import { type AccountRole, AccountTable, type SsoProvider } from '../Database/Tables/AccountTables.js';
 import type { Email } from '../Email/EmailClient.js';
 import { SsoClient, type SsoIdentity } from '../Sso/SsoClient.js';
 
@@ -54,8 +54,6 @@ after(async () => {
     manager.delete(AccountTable, [
       { email: Like(`%@${DOMAIN}`) },
       { email: Like(`%${CLUB_EMAIL_SUFFIX}`) },
-      { email: Like(`%.${DOMAIN}`) },
-      { email: 'x@notbowmontboxing.org' },
     ]),
   );
   await database.close();
@@ -315,37 +313,44 @@ test('members cannot invite, staff and admins can, and an invite sets up a worki
   assert.equal((await browser.post('/account/invites', person)).error, 'accountExists');
 });
 
-test('a club email makes its owner staff and never an admin, once they have proved it is theirs', async () => {
-  const byEmail = await signUp(`emailed${CLUB_EMAIL_SUFFIX}`);
-  assert.equal((await byEmail.browser.account()).role, 'staff');
-  const person = { email: newEmail(), fullName: 'Invited Person' };
-  assert.equal((await byEmail.browser.post('/account/invites', person)).status, 204);
+test('only admins see the accounts and choose who is staff', async () => {
+  const admin = await signUp();
+  const person = await signUp();
+  const setRole = (email: string, role: AccountRole) =>
+    database.transaction((manager) => manager.update(AccountTable, { email }, { role }));
+  const list = async () =>
+    (await (await admin.browser.request('/account/list')).json()) as (Partial<AccountTable> & { id: number })[];
 
-  const byGoogle = new Browser();
-  await byGoogle.sso({ email: `google${CLUB_EMAIL_SUFFIX}` });
-  assert.equal((await byGoogle.account()).role, 'staff');
-  await database.transaction((manager) =>
-    manager.update(AccountTable, { email: `google${CLUB_EMAIL_SUFFIX}` }, { role: 'admin' }),
-  );
-  assert.equal((await byGoogle.account()).role, 'admin');
+  assert.equal((await new Browser().request('/account/list')).status, 401);
+  for (const role of ['member', 'staff'] as const) {
+    await setRole(admin.email, role);
+    assert.equal((await admin.browser.request('/account/list')).status, 403);
+    assert.equal((await admin.browser.post('/account/staff', { accountId: 1, isStaff: true })).status, 403);
+  }
 
-  const claimed = { provider: 'microsoft' as const, email: `claimed${CLUB_EMAIL_SUFFIX}` };
-  const stranger = new Browser();
-  assert.equal(await stranger.sso(claimed), '/login?notice=confirmEmail');
-  assert.equal(await stranger.account(), null);
-  assert.equal((await stranger.post('/account/invites', person)).status, 401);
+  await setRole(admin.email, 'admin');
+  const unconfirmed = newEmail();
+  await new Browser().post('/account/sign-up', { email: unconfirmed });
+  const people = await list();
+  assert.ok(!people.some((item) => item.email === unconfirmed));
+  const row = people.find((item) => item.email === person.email)!;
+  assert.deepEqual(row, { id: row.id, email: person.email, fullName: 'Pat Member', role: 'member' });
+
+  for (const [isStaff, role] of [[true, 'staff'], [false, 'member']] as const) {
+    assert.equal((await admin.browser.post('/account/staff', { accountId: row.id, isStaff })).status, 204);
+    assert.equal((await person.browser.account()).role, role);
+  }
+
+  const self = people.find((item) => item.email === admin.email)!;
+  assert.equal((await admin.browser.post('/account/staff', { accountId: self.id, isStaff: false })).status, 403);
+  assert.equal((await admin.browser.account()).role, 'admin');
+  const nobody = await admin.browser.post('/account/staff', { accountId: 2_000_000_000, isStaff: true });
+  assert.equal(nobody.error, 'noSuchAccount');
 });
 
-test('an email that only looks like a club email does not make its owner staff', async () => {
-  for (const email of [
-    `x@bowmontboxing.org.${DOMAIN}`,
-    `bowmontboxing.org-${randomUUID()}@${DOMAIN}`,
-    `x@notbowmontboxing.org`,
-  ]) {
-    const browser = new Browser();
-    await browser.sso({ email });
-    assert.equal((await browser.account()).role, 'member', email);
-  }
+test('a club email gives no role by itself', async () => {
+  const { browser } = await signUp(`someone${CLUB_EMAIL_SUFFIX}`);
+  assert.equal((await browser.account()).role, 'member');
 });
 
 test('a request from another website is refused', async () => {

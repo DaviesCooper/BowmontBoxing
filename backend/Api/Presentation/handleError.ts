@@ -10,6 +10,7 @@ const STATUSES: Record<ServiceErrorCode, number> = {
   badLink: 400,
   nameRequired: 400,
   accountExists: 409,
+  noSuchAccount: 404,
   ssoNoEmail: 400,
   ssoEmailInUse: 409,
   ssoInUse: 409,
